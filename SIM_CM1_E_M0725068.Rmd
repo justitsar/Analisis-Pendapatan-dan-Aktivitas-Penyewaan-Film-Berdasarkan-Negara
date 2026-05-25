@@ -1,0 +1,164 @@
+---
+title: "Analisis Pendapatan dan Aktivitas Penyewaan Film Berdasarkan Negara"
+author: "Justitsar Bella Dina - M0725068"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    theme: cosmo
+    highlight: tango
+    toc: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+# Pendahuluan
+
+## Latar Belakang
+
+Perkembangan teknologi informasi memberikan dampak besar terhadap proses pengelolaan data dalam dunia bisnis. Perusahaan saat ini memanfaatkan sistem informasi untuk mengumpulkan, menyimpan, dan menganalisis data sehingga dapat menghasilkan informasi yang berguna dalam pengambilan keputusan.
+
+Database Sakila merupakan database contoh yang digunakan untuk mensimulasikan aktivitas bisnis rental film. Database ini menyimpan berbagai informasi seperti data pelanggan, transaksi pembayaran, penyewaan film, serta lokasi pelanggan berdasarkan negara dan kota.
+
+Melalui analisis data, perusahaan dapat mengetahui negara mana yang memiliki jumlah pelanggan terbanyak, tingkat aktivitas penyewaan tertinggi, serta total pendapatan terbesar. Informasi tersebut dapat membantu perusahaan dalam menentukan strategi bisnis dan pengambilan keputusan yang lebih efektif.
+
+Oleh karena itu, pada laporan ini dilakukan analisis terhadap aktivitas penyewaan film dan total pendapatan pelanggan berdasarkan negara menggunakan database Sakila.
+
+## Deskripsi Insight
+
+Insight yang dianalisis dalam laporan ini adalah hubungan antara jumlah pelanggan, jumlah aktivitas penyewaan film, dan total pendapatan pada masing-masing negara dalam database Sakila.
+
+Analisis dilakukan untuk mengetahui negara yang memberikan kontribusi terbesar terhadap bisnis rental film berdasarkan jumlah pelanggan, frekuensi penyewaan film, dan total pembayaran pelanggan.
+
+Data diperoleh melalui penggabungan beberapa tabel pada database Sakila, yaitu tabel `country`, `city`, `address`, `customer`, `rental`, dan `payment`.
+
+# Pengolahan Data
+
+## Dataset yang Digunakan
+
+Data yang digunakan dalam analisis ini berasal dari database Sakila. Dataset yang digunakan meliputi beberapa tabel, yaitu `country`, `city`, `address`, `customer`, `rental`, dan `payment`. Tabel-tabel tersebut digunakan untuk memperoleh informasi mengenai negara pelanggan, aktivitas penyewaan film, serta total pendapatan dari transaksi penyewaan.
+
+## Koneksi Database MySQL
+
+```{r}
+library(DBI)
+library(RMySQL)
+library(ggplot2)
+library(odbc)
+
+con2 <- dbConnect(odbc(), 
+                 Driver = "MySQL ODBC 8.0 ANSI Driver", 
+                 Server = "127.0.0.1", 
+                 UID = "root", 
+                 PWD = "@Justice2007", 
+                 Port = 3306, 
+                 Database = "sakila"
+                 )
+```
+
+## Ekstraksi Data
+
+```{sql connection=con2, output.var="data_negara"}
+SELECT 
+    co.country AS negara,
+    COUNT(DISTINCT c.customer_id) AS total_pelanggan,
+    COUNT(r.rental_id) AS total_penyewaan,
+    SUM(p.amount) AS total_pendapatan
+FROM country co
+JOIN city ci ON co.country_id = ci.country_id
+JOIN address a ON ci.city_id = a.city_id
+JOIN customer c ON a.address_id = c.address_id
+JOIN rental r ON c.customer_id = r.customer_id
+JOIN payment p ON r.rental_id = p.rental_id
+GROUP BY co.country
+ORDER BY total_pendapatan DESC
+LIMIT 15;
+```
+
+## Hasil Pengambilan Data
+
+Berikut merupakan hasil ekstraksi data dari database Sakila yang menampilkan 15 negara dengan total pendapatan tertinggi.
+```{r}
+data_negara
+```
+
+# Visualisasi Data
+
+```{r}
+ggplot(data_negara,
+       aes(x = reorder(negara, total_pendapatan),
+           y = total_pendapatan,
+           fill = total_pendapatan)) +
+  geom_bar(stat = "identity") +
+  coord_flip() +
+  scale_fill_gradient(low = "pink",
+                      high = "hotpink") +
+  labs(
+    title = "Total Pendapatan Berdasarkan Negara",
+    x = "Negara",
+    y = "Total Pendapatan",
+    caption = "Sumber: Database Sakila"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+ggplot(data_negara, aes(x = total_pelanggan, y = total_pendapatan)) +
+  geom_point(color = "deeppink", size = 3) +
+  labs(title = "Hubungan Jumlah Pelanggan dan Pendapatan",
+       x = "Jumlah Pelanggan",
+       y = "Pendapatan") +
+  theme_minimal()
+```
+
+```{r}
+summary(data_negara)
+```
+
+# Persamaan Matematis
+
+Persamaan matematis digunakan untuk menghitung rata-rata total pendapatan dan menggambarkan hubungan antar variabel dalam analisis data.
+Rumus rata-rata:
+$$
+\bar{x} = \frac{\sum x_i}{n}
+$$
+Keterangan:
+- $\bar{x}$ = rata-rata data
+- $x_i$ = nilai data ke-i
+- $n$ = jumlah data
+
+Selain itu, hubungan antara jumlah pelanggan dan total pendapatan dapat dianalisis menggunakan korelasi Pearson:
+$$
+r = \frac{\sum (x_i - \bar{x})(y_i - \bar{y})}
+{\sqrt{\sum (x_i - \bar{x})^2 \sum (y_i - \bar{y})^2}}
+$$
+
+# Analisis dan Interpretasi Data
+
+Berdasarkan hasil analisis yang telah dilakukan, terdapat perbedaan yang signifikan antar negara dalam jumlah pelanggan, aktivitas penyewaan film, dan total pendapatan yang dihasilkan.
+
+Hasil visualisasi menunjukkan bahwa negara dengan total pendapatan tinggi tidak selalu memiliki jumlah pelanggan terbanyak. Hal ini menunjukkan adanya perbedaan pola dan perilaku konsumsi pelanggan pada masing-masing negara.
+
+Selain itu, terdapat hubungan antara jumlah pelanggan dan aktivitas penyewaan terhadap total pendapatan yang diperoleh. Semakin tinggi aktivitas penyewaan film, maka potensi pendapatan yang dihasilkan juga cenderung meningkat.
+
+Hasil analisis ini menunjukkan bahwa pendekatan berbasis data sangat penting dalam mendukung pengambilan keputusan strategis pada sistem informasi manajemen.
+
+# Analisis dan Interpretasi Bisnis
+
+Berdasarkan hasil analisis yang telah dilakukan, terdapat beberapa implikasi bisnis yang dapat diterapkan oleh perusahaan.
+
+1. Negara dengan total pendapatan tertinggi menunjukkan pasar yang potensial sehingga perusahaan dapat memfokuskan strategi pemasaran dan pelayanan pada negara tersebut.
+
+2. Negara dengan jumlah pelanggan tinggi namun memiliki pendapatan relatif rendah dapat menjadi target peningkatan nilai transaksi, misalnya melalui program promosi, paket bundling, atau rekomendasi film yang lebih sesuai dengan preferensi pelanggan.
+
+3. Negara dengan aktivitas penyewaan yang rendah menunjukkan peluang untuk meningkatkan engagement pelanggan melalui peningkatan kualitas layanan dan strategi promosi yang lebih efektif.
+
+Dengan demikian, analisis data dapat membantu perusahaan dalam menentukan strategi bisnis yang lebih efektif, efisien, dan berbasis data.
+
+# Kesimpulan
+
+Berdasarkan hasil analisis menggunakan database Sakila, terdapat perbedaan performa bisnis antar negara dalam jumlah pelanggan, aktivitas penyewaan, dan total pendapatan.
+
+Beberapa negara memberikan kontribusi pendapatan yang lebih tinggi sehingga dapat dianggap sebagai pasar potensial bagi perusahaan.
+
+Melalui analisis dan visualisasi data, sistem informasi manajemen dapat membantu perusahaan dalam mendukung pengambilan keputusan bisnis secara lebih efektif dan berbasis data.
